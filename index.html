@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Licor-Point · Caja Rápida</title>
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+
+      /* Paleta interactiva moderna */
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #dbeafe;
+
+      --danger: #e11d48;
+      --danger-dark: #be123c;
+      --danger-soft: #ffe4e6;
+
+      --cash: #0d9488;
+      --cash-dark: #0f766e;
+      --cash-soft: #ccfbf1;
+
+      --pay: #16a34a;
+      --pay-dark: #15803d;
+      --pay-soft: #dcfce7;
+
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+
+      --indigo: #4f46e5;
+      --indigo-soft: #e0e7ff;
+
+      --radius: 16px;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.22);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 148px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+    }
+
+    .brand h1 { margin: 0; font-size: 1.05rem; font-weight: 900; letter-spacing: -0.02em; }
+    .brand span { font-size: 0.72rem; color: #94a3b8; font-weight: 600; }
+
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+
+    .btn-undo {
+      background: #f59e0b;
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .btn-undo:active { transform: scale(0.95); }
+    .btn-undo:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-night {
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      border: 1.5px solid rgba(255,255,255,0.22);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-night.active {
+      background: #fbbf24;
+      color: #0f172a;
+      border-color: #f59e0b;
+    }
+
+    /* Toasts */
+    #toast-container {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      width: calc(100% - 24px);
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #ffffff;
+      color: var(--text);
+      border: 2px solid var(--primary);
+      border-left: 8px solid var(--primary);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+      animation: popIn 0.14s ease-out;
+    }
+    .toast.success { border-color: var(--pay); border-left-color: var(--pay); background: var(--pay-soft); }
+    .toast.danger  { border-color: var(--danger); border-left-color: var(--danger); background: var(--danger-soft); }
+    .toast.warning { border-color: var(--amber); border-left-color: var(--amber); background: var(--amber-soft); }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 12px; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Product Grid con Fotos */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 680px) { .product-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .prod-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .prod-card:active { transform: scale(0.98); }
+
+    .prod-card.selected {
+      border: 3px solid var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+    }
+
+    .prod-img-wrap {
+      position: relative;
+      height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%);
+      cursor: pointer;
+    }
+
+    .prod-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stock-badge {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+    }
+    .stock-badge.low {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .selected-pill {
+      display: none;
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(37,99,235,0.4);
+    }
+    .prod-card.selected .selected-pill { display: inline-block; }
+
+    .prod-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .prod-name { font-size: 0.92rem; font-weight: 900; line-height: 1.2; cursor: pointer; }
+    .prod-price { font-size: 1.22rem; font-weight: 900; color: var(--primary-dark); cursor: pointer; }
+
+    .prod-btns { display: flex; gap: 6px; margin-top: auto; }
+    .btn-add {
+      flex: 1;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-add:active { background: var(--primary-dark); }
+
+    .btn-sub {
+      width: 40px;
+      background: var(--danger-soft);
+      color: var(--danger-dark);
+      border: 2px solid var(--danger);
+      border-radius: 10px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Barra flotante de Cobrar (aparece arriba del menú inferior) */
+    .floating-checkout {
+      position: fixed;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 20px);
+      max-width: 956px;
+      z-index: 45;
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(21, 128, 61, 0.38);
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .floating-checkout.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(16px);
+    }
+    .fc-left { display: flex; flex-direction: column; }
+    .fc-count { font-size: 0.78rem; font-weight: 700; opacity: 0.92; }
+    .fc-total { font-size: 1.35rem; font-weight: 900; }
+    .fc-cta {
+      background: #fff;
+      color: var(--pay-dark);
+      font-weight: 900;
+      font-size: 0.95rem;
+      padding: 9px 14px;
+      border-radius: 11px;
+    }
+
+    /* Modal / Drawer de Cobro desplegable */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 16px;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.18s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 44px;
+      height: 5px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      margin: 0 auto 12px auto;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .sheet-header h2 { margin: 0; font-size: 1.15rem; font-weight: 900; }
+
+    .btn-close {
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .cart-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--primary-soft);
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .cart-name { font-weight: 900; font-size: 0.92rem; }
+    .cart-sub { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+    .cart-controls { display: flex; align-items: center; gap: 6px; }
+    .c-btn { width: 32px; height: 32px; border-radius: 8px; font-weight: 900; font-size: 1rem; cursor: pointer; }
+    .c-btn.minus { background: var(--danger-soft); color: var(--danger-dark); border: 2px solid var(--danger); }
+    .c-btn.plus { background: var(--primary); color: #fff; border: none; }
+    .c-qty { min-width: 22px; text-align: center; font-weight: 900; }
+
+    .total-box {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .total-label { font-weight: 900; font-size: 0.92rem; }
+    .total-val { font-size: 1.85rem; font-weight: 900; color: var(--primary-dark); }
+
+    .bill-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .bill-btn {
+      background: var(--cash-soft);
+      color: var(--cash-dark);
+      border: 2px solid var(--cash);
+      border-radius: 10px;
+      padding: 10px 4px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .bill-btn.exact {
+      background: var(--pay-soft);
+      color: var(--pay-dark);
+      border-color: var(--pay);
+    }
+
+    .custom-cash-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .cash-input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 2px solid var(--cash);
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+    .btn-cash-set {
+      background: var(--cash);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .chips-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 38px;
+      padding: 8px;
+      background: var(--surface-soft);
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .chip {
+      background: var(--danger-soft);
+      color: var(--danger-dark);
+      border: 2px solid var(--danger);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.84rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .vuelto-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .v-box { background: var(--cash-soft); border: 2px solid var(--cash); border-radius: 12px; padding: 10px; }
+    .v-box .lbl { font-size: 0.76rem; font-weight: 800; color: var(--cash-dark); }
+    .v-box .num { font-size: 1.4rem; font-weight: 900; }
+    .v-box.ok { background: var(--pay-soft); border-color: var(--pay); }
+    .v-box.ok .lbl, .v-box.ok .num { color: var(--pay-dark); }
+    .v-box.short { background: var(--danger-soft); border-color: var(--danger); }
+    .v-box.short .lbl, .v-box.short .num { color: var(--danger-dark); }
+
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .btn-pay {
+      background: var(--pay);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 10px;
+      font-size: 0.98rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-xfer {
+      background: var(--indigo);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 10px;
+      font-size: 0.98rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-cancel {
+      background: var(--danger-soft);
+      color: var(--danger-dark);
+      border: 2px solid var(--danger);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Stock */
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .card-title { margin: 0 0 10px 0; font-size: 1rem; font-weight: 900; display: flex; justify-content: space-between; align-items: center; }
+    .stock-card {
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .stock-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .stock-num { font-size: 1.3rem; font-weight: 900; color: var(--primary-dark); }
+    .stock-edit { display: flex; gap: 6px; margin-bottom: 8px; }
+    .stock-input { width: 96px; padding: 8px 10px; border: 2px solid var(--border); border-radius: 10px; font-size: 1rem; font-weight: 900; }
+    .q-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .q-btn {
+      background: var(--primary-soft); color: var(--primary-dark);
+      border: 2px solid var(--primary); border-radius: 8px;
+      padding: 7px 10px; font-size: 0.84rem; font-weight: 900; cursor: pointer;
+    }
+    .q-btn.jaba { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+
+    /* Cierre */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--surface); border: 2px solid var(--border); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
+    .kpi .lbl { font-size: 0.78rem; font-weight: 800; color: var(--muted); }
+    .kpi .val { font-size: 1.45rem; font-weight: 900; margin-top: 2px; }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0; z-index: 50;
+      background: var(--surface);
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px;
+      gap: 6px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+    }
+    .nav-btn {
+      border: 2px solid transparent;
+      background: transparent;
+      border-radius: 12px;
+      padding: 9px 4px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary-dark); border-color: var(--primary); }
+    .muted { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>Licor-Point · Caja Rápida</h1>
+      <span>1 clic agrega · ventana desplegable de cobro</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-undo" class="btn-undo" onclick="undoLast()" disabled>↩ Retroceder</button>
+      <button id="btn-night" class="btn-night" onclick="toggleNight()">🌙 +$0.25</button>
+    </div>
+  </header>
+
+  <div id="toast-container"></div>
+
+  <main class="container">
+    <!-- TAB CAJA -->
+    <section id="tab-caja" class="section active">
+      <div id="product-grid" class="product-grid"></div>
+    </section>
+
+    <!-- TAB STOCK (jabas unificadas con envase) -->
+    <section id="tab-stock" class="section">
+      <div class="card">
+        <div class="card-title">
+          <span>📦 Stock acumulativo</span>
+          <span class="muted">1 jaba = 12 (siempre con envase)</span>
+        </div>
+        <div id="stock-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB CIERRE -->
+    <section id="tab-cierre" class="section">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">Ventas Totales</div><div id="kpi-total" class="val">$0.00</div></div>
+        <div class="kpi"><div class="lbl">Ganancia Bruta Est.</div><div id="kpi-profit" class="val">$0.00</div></div>
+        <div class="kpi"><div class="lbl">Efectivo</div><div id="kpi-cash" class="val">$0.00</div></div>
+        <div class="kpi"><div class="lbl">Transferencias</div><div id="kpi-xfer" class="val">$0.00</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>📲 Cierre WhatsApp</span>
+          <button class="btn-cash-set" onclick="copyReport()">Copiar</button>
+        </div>
+        <textarea id="report-box" readonly rows="8" style="width:100%;padding:10px;border-radius:10px;border:2px solid var(--border);font-family:monospace;font-weight:700;"></textarea>
+        <div style="margin-top:10px;">
+          <button class="btn-cancel" onclick="resetShift()">Reiniciar turno</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barra flotante para abrir ventana de cobro -->
+  <div id="floating-checkout" class="floating-checkout hidden" onclick="openCheckoutModal()">
+    <div class="fc-left">
+      <span id="fc-count" class="fc-count">0 productos</span>
+      <span id="fc-total" class="fc-total">$0.00</span>
+    </div>
+    <div class="fc-cta">COBRAR ➜</div>
+  </div>
+
+  <!-- Ventana desplegable (Bottom Sheet) de Cobro -->
+  <div id="checkout-modal" class="modal-backdrop" onclick="handleBackdropClick(event)">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>🧾 Cobrar Venta</h2>
+        <button class="btn-close" onclick="closeCheckoutModal()">Cerrar ✕</button>
+      </div>
+
+      <div id="cart-list" class="cart-list"></div>
+
+      <div class="total-box">
+        <span class="total-label">TOTAL A COBRAR</span>
+        <span id="total-val" class="total-val">$0.00</span>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-weight:900;font-size:0.9rem;">💵 Dinero recibido</span>
+        <button class="btn-cancel" style="padding:5px 9px;font-size:0.78rem;" onclick="clearCash()">Rectificar todo</button>
+      </div>
+
+      <div class="bill-grid">
+        <button class="bill-btn" onclick="addBill(0.25)">+$0.25</button>
+        <button class="bill-btn" onclick="addBill(0.50)">+$0.50</button>
+        <button class="bill-btn" onclick="addBill(1)">+$1</button>
+        <button class="bill-btn" onclick="addBill(5)">+$5</button>
+        <button class="bill-btn" onclick="addBill(10)">+$10</button>
+        <button class="bill-btn" onclick="addBill(20)">+$20</button>
+        <button class="bill-btn" onclick="addBill(50)">+$50</button>
+        <button class="bill-btn exact" onclick="setExact()">Exacto</button>
+      </div>
+
+      <div class="custom-cash-row">
+        <input id="custom-cash-input" class="cash-input" type="number" step="0.05" min="0" placeholder="Escribir monto (ej. 8.50)" />
+        <button class="btn-cash-set" onclick="setCustomCash()">Fijar</button>
+      </div>
+
+      <div id="chips-box" class="chips-box"></div>
+
+      <div class="vuelto-grid">
+        <div class="v-box">
+          <div class="lbl">RECIBIDO</div>
+          <div id="cash-received" class="num">$0.00</div>
+        </div>
+        <div id="vuelto-box" class="v-box">
+          <div class="lbl">VUELTO</div>
+          <div id="cash-change" class="num">$0.00</div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-pay" onclick="completeSale('Efectivo')">✅ Cobrar Efectivo</button>
+        <button class="btn-xfer" onclick="completeSale('Transferencia')">📲 Transferencia</button>
+      </div>
+      <div style="text-align:center;margin-top:6px;">
+        <button class="btn-cancel" style="width:100%;" onclick="cancelSale()">✕ Cancelar toda la venta</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="caja" onclick="switchTab('caja', this)">🧾 Caja</button>
+    <button class="nav-btn" data-tab="stock" onclick="switchTab('stock', this)">📦 Stock</button>
+    <button class="nav-btn" data-tab="cierre" onclick="switchTab('cierre', this)">📊 Cierre</button>
+  </nav>
+
+  <script>
+    const JABA_SIZE = 12;
+
+    // Función para generar ilustraciones limpias SVG como fotos integradas (funcionan siempre sin internet)
+    function makeThumb(label, bg1, bg2, emoji) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200">
+        <defs>
+          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${bg1}"/>
+            <stop offset="100%" stop-color="${bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="320" height="200" fill="url(#g)"/>
+        <circle cx="270" cy="40" r="65" fill="rgba(255,255,255,0.12)"/>
+        <text x="160" y="102" font-size="76" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+        <text x="160" y="168" font-family="system-ui,sans-serif" font-weight="900" font-size="22" fill="rgba(255,255,255,0.92)" text-anchor="middle">${label}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    // Stock unificado para cervezas de litro (siempre se recibe en jabas con envase)
+    const INITIAL_STOCK = {
+      "pilsener": 24,
+      "club": 12,
+      "botella": 6,
+      "cubata-1": 15,
+      "cubata-2": 10,
+      "grantz": 4,
+      "agua-12": 20,
+      "chupete": 40
+    };
+
+    const PRODUCTS = [
+      { id: "pilsener-con", stockKey: "pilsener", name: "Pilsener 1L (c/env)", price: 2.75, cost: 2.10, isBeerCrate: true, img: makeThumb("PILSENER C/ENV", "#f59e0b", "#b45309", "🍺") },
+      { id: "pilsener-sin", stockKey: "pilsener", name: "Pilsener 1L (s/env)", price: 3.00, cost: 2.10, isBeerCrate: true, img: makeThumb("PILSENER S/ENV", "#fbbf24", "#d97706", "🍺") },
+      { id: "club-con", stockKey: "club", name: "Club 1L (c/env)", price: 3.00, cost: 2.30, isBeerCrate: true, img: makeThumb("CLUB C/ENV", "#16a34a", "#14532d", "🍻") },
+      { id: "club-sin", stockKey: "club", name: "Club 1L (s/env)", price: 3.25, cost: 2.30, isBeerCrate: true, img: makeThumb("CLUB S/ENV", "#22c55e", "#15803d", "🍻") },
+      { id: "botella", stockKey: "botella", name: "Botella", price: 12.50, cost: 9.00, isBeerCrate: false, img: makeThumb("BOTELLA", "#7c3aed", "#4c1d95", "🍾") },
+      { id: "cubata-1", stockKey: "cubata-1", name: "Cubata ($3.50)", price: 3.50, cost: 2.50, isBeerCrate: false, img: makeThumb("CUBATA $3.50", "#0ea5e9", "#0369a1", "🥤") },
+      { id: "cubata-2", stockKey: "cubata-2", name: "Cubata ($4.50)", price: 4.50, cost: 3.20, isBeerCrate: false, img: makeThumb("CUBATA $4.50", "#2563eb", "#1e3a8a", "🥤") },
+      { id: "grantz", stockKey: "grantz", name: "Grantz", price: 21.00, cost: 16.50, isBeerCrate: false, img: makeThumb("GRANTZ", "#b91c1c", "#7f1d1d", "🥃") },
+      { id: "agua-12", stockKey: "agua-12", name: "Agua Cielo 1.2L", price: 1.00, cost: 0.55, isBeerCrate: false, img: makeThumb("AGUA 1.2L", "#06b6d4", "#155e75", "💧") },
+      { id: "chupete", stockKey: "chupete", name: "Chupete", price: 0.25, cost: 0.12, isBeerCrate: false, img: makeThumb("CHUPETE", "#ec4899", "#9d174d", "🍭") }
+    ];
+
+    const STOCK_ITEMS = [
+      { key: "pilsener", name: "Pilsener 1L (jabas con envase)", isBeerCrate: true, emoji: "🍺" },
+      { key: "club", name: "Club 1L (jabas con envase)", isBeerCrate: true, emoji: "🍻" },
+      { key: "botella", name: "Botella", isBeerCrate: false, emoji: "🍾" },
+      { key: "cubata-1", name: "Cubata ($3.50)", isBeerCrate: false, emoji: "🥤" },
+      { key: "cubata-2", name: "Cubata ($4.50)", isBeerCrate: false, emoji: "🥤" },
+      { key: "grantz", name: "Grantz", isBeerCrate: false, emoji: "🥃" },
+      { key: "agua-12", name: "Agua Cielo 1.2L", isBeerCrate: false, emoji: "💧" },
+      { key: "chupete", name: "Chupete", isBeerCrate: false, emoji: "🍭" }
+    ];
+
+    let state = loadState();
+    let historyStack = [];
+
+    function loadState() {
+      const saved = localStorage.getItem("licor_point_v4");
+      if (saved) {
+        try {
+          const p = JSON.parse(saved);
+          p.bills = [];
+          p.customCash = null;
+          return p;
+        } catch (e) {}
+      }
+      return {
+        stock: JSON.parse(JSON.stringify(INITIAL_STOCK)),
+        cart: {},
+        bills: [],
+        customCash: null,
+        nightMode: false,
+        sales: []
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem("licor_point_v4", JSON.stringify({
+        stock: state.stock,
+        cart: state.cart,
+        nightMode: state.nightMode,
+        sales: state.sales
+      }));
+    }
+
+    function pushHistory(label) {
+      historyStack.push({
+        label,
+        snap: JSON.parse(JSON.stringify({
+          stock: state.stock,
+          cart: state.cart,
+          bills: state.bills,
+          customCash: state.customCash,
+          sales: state.sales
+        }))
+      });
+      if (historyStack.length > 30) historyStack.shift();
+      document.getElementById("btn-undo").disabled = false;
+    }
+
+    function undoLast() {
+      if (!historyStack.length) return;
+      const last = historyStack.pop();
+      state.stock = last.snap.stock;
+      state.cart = last.snap.cart;
+      state.bills = last.snap.bills;
+      state.customCash = last.snap.customCash;
+      state.sales = last.snap.sales;
+      saveState();
+      renderAll();
+      document.getElementById("btn-undo").disabled = historyStack.length === 0;
+      notify(`↩ Deshecho: ${last.label}`, "warning", 1600);
+    }
+
+    function notify(msg, type = "info", duration = 2000) {
+      const box = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.16s";
+        setTimeout(() => el.remove(), 180);
+      }, duration);
+    }
+
+    function priceOf(p) { return state.nightMode ? p.price + 0.25 : p.price; }
+    function cartTotal() {
+      return Object.entries(state.cart).reduce((sum, [id, q]) => {
+        const p = PRODUCTS.find(x => x.id === id);
+        return sum + (p ? priceOf(p) * q : 0);
+      }, 0);
+    }
+    function cartCount() {
+      return Object.values(state.cart).reduce((a, b) => a + b, 0);
+    }
+    function cashReceived() {
+      if (state.customCash !== null) return state.customCash;
+      return state.bills.reduce((a, b) => a + b, 0);
+    }
+
+    /* Agregar / quitar con notificaciones MÁS RÁPIDAS (650 ms) */
+    function addItem(id) {
+      const p = PRODUCTS.find(x => x.id === id);
+      if (!p) return;
+      pushHistory(`+1 ${p.name}`);
+      state.cart[id] = (state.cart[id] || 0) + 1;
+      saveState();
+      renderCaja();
+      notify(`+1 ${p.name}`, "success", 650);
+    }
+
+    function subItem(id) {
+      const p = PRODUCTS.find(x => x.id === id);
+      if (!p || !state.cart[id]) return;
+      pushHistory(`-1 ${p.name}`);
+      state.cart[id] -= 1;
+      if (state.cart[id] <= 0) delete state.cart[id];
+      saveState();
+      renderCaja();
+      notify(`-1 ${p.name}`, "danger", 650);
+    }
+
+    /* Modal de Cobro */
+    function openCheckoutModal() {
+      if (cartCount() <= 0) return notify("Agrega al menos 1 producto", "warning", 1400);
+      document.getElementById("checkout-modal").classList.add("open");
+    }
+    function closeCheckoutModal() {
+      document.getElementById("checkout-modal").classList.remove("open");
+    }
+    function handleBackdropClick(e) {
+      if (e.target.id === "checkout-modal") closeCheckoutModal();
+    }
+
+    function cancelSale() {
+      pushHistory("Cancelar venta");
+      state.cart = {};
+      state.bills = [];
+      state.customCash = null;
+      document.getElementById("custom-cash-input").value = "";
+      saveState();
+      closeCheckoutModal();
+      renderCaja();
+      notify("Venta cancelada", "danger", 1600);
+    }
+
+    function addBill(val) {
+      pushHistory(`+$${val.toFixed(2)}`);
+      state.customCash = null;
+      state.bills.push(val);
+      renderCheckoutDetails();
+    }
+    function removeBill(idx) {
+      state.bills.splice(idx, 1);
+      renderCheckoutDetails();
+    }
+    function setCustomCash() {
+      const val = parseFloat(document.getElementById("custom-cash-input").value);
+      if (isNaN(val) || val < 0) return notify("Monto inválido", "warning", 1500);
+      pushHistory(`Monto $${val.toFixed(2)}`);
+      state.bills = [];
+      state.customCash = Number(val.toFixed(2));
+      renderCheckoutDetails();
+    }
+    function setExact() {
+      const total = cartTotal();
+      if (total <= 0) return;
+      state.bills = [];
+      state.customCash = Number(total.toFixed(2));
+      renderCheckoutDetails();
+    }
+    function clearCash() {
+      state.bills = [];
+      state.customCash = null;
+      document.getElementById("custom-cash-input").value = "";
+      renderCheckoutDetails();
+    }
+
+    function completeSale(method) {
+      const total = cartTotal();
+      if (total <= 0) return;
+      pushHistory(`Venta ${method}`);
+      let profit = 0;
+      for (const [id, q] of Object.entries(state.cart)) {
+        const p = PRODUCTS.find(x => x.id === id);
+        if (!p) continue;
+        profit += (priceOf(p) - p.cost) * q;
+        state.stock[p.stockKey] = Math.max(0, (state.stock[p.stockKey] || 0) - q);
+      }
+      state.sales.push({
+        time: new Date().toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" }),
+        method,
+        total,
+        profit
+      });
+      state.cart = {};
+      state.bills = [];
+      state.customCash = null;
+      document.getElementById("custom-cash-input").value = "";
+      saveState();
+      closeCheckoutModal();
+      renderAll();
+      notify(`✅ Cobrado (${method}) $${total.toFixed(2)}`, "success", 2000);
+    }
+
+    function toggleNight() {
+      state.nightMode = !state.nightMode;
+      saveState();
+      renderAll();
+      notify(state.nightMode ? "🌙 Tarifa noche (+$0.25)" : "☀️ Tarifa normal", "warning", 1500);
+    }
+
+    /* Stock */
+    function setExactStock(key) {
+      const val = parseInt(document.getElementById(`s-in-${key}`).value, 10);
+      if (isNaN(val) || val < 0) return notify("Número inválido", "warning", 1500);
+      pushHistory(`Stock ${key}`);
+      state.stock[key] = val;
+      saveState();
+      renderAll();
+      notify(`Stock fijado en ${val}`, "success", 1200);
+    }
+    function addStock(key, delta) {
+      pushHistory(`+${delta} ${key}`);
+      state.stock[key] = (state.stock[key] || 0) + delta;
+      saveState();
+      renderAll();
+      notify(`+${delta} → Total: ${state.stock[key]}`, "success", 1200);
+    }
+
+    function renderAll() {
+      document.getElementById("btn-night").classList.toggle("active", state.nightMode);
+      renderCaja();
+      renderStock();
+      renderCierre();
+    }
+
+    function renderCaja() {
+      const grid = document.getElementById("product-grid");
+      grid.innerHTML = PRODUCTS.map(p => {
+        const qty = state.cart[p.id] || 0;
+        const selected = qty > 0;
+        const st = state.stock[p.stockKey] || 0;
+        const low = st <= 5;
+        return `
+          <div class="prod-card ${selected ? "selected" : ""}">
+            <div class="prod-img-wrap" onclick="addItem('${p.id}')">
+              <img class="prod-img" src="${p.img}" alt="${p.name}" />
+              <span class="selected-pill">EN VENTA: ${qty}</span>
+              <span class="stock-badge ${low ? "low" : ""}">Stock: ${st}</span>
+            </div>
+            <div class="prod-body">
+              <div class="prod-name" onclick="addItem('${p.id}')">${p.name}</div>
+              <div class="prod-price" onclick="addItem('${p.id}')">$${priceOf(p).toFixed(2)}</div>
+              <div class="prod-btns">
+                <button class="btn-add" onclick="addItem('${p.id}')">${selected ? `+1 (${qty})` : "+1 Agregar"}</button>
+                <button class="btn-sub" onclick="subItem('${p.id}')">−</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const count = cartCount();
+      const total = cartTotal();
+      const fc = document.getElementById("floating-checkout");
+      fc.classList.toggle("hidden", count === 0);
+      document.getElementById("fc-count").textContent = `${count} producto${count === 1 ? "" : "s"}`;
+      document.getElementById("fc-total").textContent = `$${total.toFixed(2)}`;
+
+      renderCheckoutDetails();
+    }
+
+    function renderCheckoutDetails() {
+      const cartEl = document.getElementById("cart-list");
+      const entries = Object.entries(state.cart);
+      if (!entries.length) {
+        cartEl.innerHTML = `<div class="muted">Sin productos.</div>`;
+      } else {
+        cartEl.innerHTML = entries.map(([id, q]) => {
+          const p = PRODUCTS.find(x => x.id === id);
+          const u = priceOf(p);
+          return `
+            <div class="cart-row">
+              <div>
+                <div class="cart-name">${p.name}</div>
+                <div class="cart-sub">$${u.toFixed(2)} c/u · <b>$${(u * q).toFixed(2)}</b></div>
+              </div>
+              <div class="cart-controls">
+                <button class="c-btn minus" onclick="subItem('${id}')">−</button>
+                <span class="c-qty">${q}</span>
+                <button class="c-btn plus" onclick="addItem('${id}')">+</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const total = cartTotal();
+      document.getElementById("total-val").textContent = `$${total.toFixed(2)}`;
+
+      const chips = document.getElementById("chips-box");
+      if (state.customCash !== null) {
+        chips.innerHTML = `<span class="chip" onclick="clearCash()">Monto escrito: $${state.customCash.toFixed(2)} ✕</span>`;
+      } else if (!state.bills.length) {
+        chips.innerHTML = `<span class="muted">En $0.00 — toca billetes o escribe arriba.</span>`;
+      } else {
+        chips.innerHTML = state.bills.map((b, i) => `<span class="chip" onclick="removeBill(${i})">$${b.toFixed(2)} ✕</span>`).join("");
+      }
+
+      const rec = cashReceived();
+      const chg = rec - total;
+      document.getElementById("cash-received").textContent = `$${rec.toFixed(2)}`;
+      document.getElementById("cash-change").textContent = chg >= 0 ? `$${chg.toFixed(2)}` : `Faltan $${Math.abs(chg).toFixed(2)}`;
+      const vbox = document.getElementById("vuelto-box");
+      vbox.classList.remove("ok", "short");
+      if (total > 0 && rec > 0) vbox.classList.add(chg >= 0 ? "ok" : "short");
+    }
+
+    function renderStock() {
+      const list = document.getElementById("stock-list");
+      list.innerHTML = STOCK_ITEMS.map(item => {
+        const qty = state.stock[item.key] || 0;
+        const jabas = item.isBeerCrate ? Math.floor(qty / JABA_SIZE) : 0;
+        const sueltas = item.isBeerCrate ? qty % JABA_SIZE : 0;
+        return `
+          <div class="stock-card">
+            <div class="stock-top">
+              <div>
+                <b>${item.emoji} ${item.name}</b>
+                <div class="muted">${item.isBeerCrate ? `${jabas} jaba(s) + ${sueltas} sueltas · 1 jaba = 12` : "Unidades acumulativas"}</div>
+              </div>
+              <div class="stock-num">${qty} u.</div>
+            </div>
+            <div class="stock-edit">
+              <input id="s-in-${item.key}" class="stock-input" type="number" min="0" value="${qty}" />
+              <button class="btn-cash-set" onclick="setExactStock('${item.key}')">Fijar</button>
+            </div>
+            <div class="q-row">
+              ${item.isBeerCrate ? `<button class="q-btn jaba" onclick="addStock('${item.key}', 12)">+1 Jaba (12)</button>` : ""}
+              <button class="q-btn" onclick="addStock('${item.key}', 1)">+1</button>
+              <button class="q-btn" onclick="addStock('${item.key}', 5)">+5</button>
+              <button class="q-btn" onclick="addStock('${item.key}', 10)">+10</button>
+              <button class="q-btn" onclick="addStock('${item.key}', 15)">+15</button>
+              <button class="q-btn" onclick="addStock('${item.key}', 20)">+20</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCierre() {
+      let total = 0, profit = 0, cash = 0, xfer = 0;
+      state.sales.forEach(s => {
+        total += s.total; profit += s.profit;
+        if (s.method === "Efectivo") cash += s.total; else xfer += s.total;
+      });
+      document.getElementById("kpi-total").textContent = `$${total.toFixed(2)}`;
+      document.getElementById("kpi-profit").textContent = `$${profit.toFixed(2)}`;
+      document.getElementById("kpi-cash").textContent = `$${cash.toFixed(2)}`;
+      document.getElementById("kpi-xfer").textContent = `$${xfer.toFixed(2)}`;
+
+      document.getElementById("report-box").value = [
+        `*CIERRE LICOR-POINT*`,
+        `Ventas: $${total.toFixed(2)} (${state.sales.length})`,
+        `Efectivo: $${cash.toFixed(2)}`,
+        `Transferencias: $${xfer.toFixed(2)}`,
+        `Ganancia est.: $${profit.toFixed(2)}`
+      ].join("\n");
+    }
+
+    function copyReport() {
+      navigator.clipboard?.writeText(document.getElementById("report-box").value);
+      notify("Cierre copiado", "success", 1400);
+    }
+    function resetShift() {
+      pushHistory("Reiniciar turno");
+      state.sales = [];
+      saveState();
+      renderCierre();
+      notify("Turno reiniciado", "warning", 1600);
+    }
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.getElementById(`tab-${tab}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (tab === "cierre") renderCierre();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
