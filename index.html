@@ -553,6 +553,9 @@
     .sale-done { gap: 8px; }
 
     /* Columnas configurables */
+    .grid-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .grid-tools .btn { min-height: 38px; }
+    .cols-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
     .seg {
       display: inline-flex;
       align-items: center;
@@ -1236,7 +1239,7 @@
         <div style="min-width:0">
           <div class="brand-title">
             <span>Licor-Point</span>
-            <span class="ver-pill">v3.2</span>
+            <span class="ver-pill">v3.3</span>
           </div>
           <div class="brand-sub" id="clockSubtitle">--:-- · Turno --:--</div>
         </div>
@@ -1265,6 +1268,17 @@
     </div>
 
     <div class="cats" id="categoryBar"></div>
+    <div class="grid-tools">
+      <button type="button" class="btn btn-sm" onclick="addCategoryFromUI()">+ Categoría</button>
+      <div class="inline-row" style="flex-wrap:nowrap;">
+        <span class="cols-label">Columnas</span>
+        <div class="seg cols-seg" role="group" aria-label="Columnas de productos">
+          <button type="button" data-cols="2" onclick="setGridCols(2)">2</button>
+          <button type="button" data-cols="3" onclick="setGridCols(3)">3</button>
+          <button type="button" data-cols="4" onclick="setGridCols(4)">4</button>
+        </div>
+      </div>
+    </div>
     <div class="product-grid" id="productGrid"></div>
   </main>
 
@@ -1322,6 +1336,15 @@
 
     <div class="panel">
       <div class="panel-title">
+        <span id="cierreMonthName">Este mes</span>
+        <span id="cierreMonthTotal" style="font-size:1.15rem;font-weight:900;color:var(--accent-bright);">$0.00</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" onclick="exportMonthExcel(currentMonth())">Exportar mes a Excel</button>
+      <button type="button" class="btn btn-block" style="margin-top:8px;" onclick="openHistory()">Ver historial mensual</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
         <span>Más vendidos del turno</span>
         <span class="hint-text" style="margin:0" id="kpiUnitsLabel">0 u.</span>
       </div>
@@ -1331,7 +1354,6 @@
     <div class="open-list">
       <button type="button" class="open-btn" onclick="openModal('salesModal')"><span class="ico">🧾</span><span>Ventas del turno</span><span class="val" id="salesCountVal"></span></button>
       <button type="button" class="open-btn" onclick="openModal('waModal')"><span class="ico">💬</span><span>Reporte para WhatsApp</span></button>
-      <button type="button" class="open-btn" onclick="openHistory()"><span class="ico">📅</span><span>Historial mensual y Excel</span></button>
     </div>
 
     <button type="button" class="btn btn-block" onclick="closeCurrentShift()">Cerrar turno e iniciar uno nuevo</button>
@@ -1370,7 +1392,7 @@
     <div class="panel">
       <div class="panel-title" style="margin:0;">
         <span>Columnas en Caja</span>
-        <div class="seg" id="colsSeg" role="group" aria-label="Columnas de productos">
+        <div class="seg cols-seg" role="group" aria-label="Columnas de productos">
           <button type="button" data-cols="2" onclick="setGridCols(2)">2</button>
           <button type="button" data-cols="3" onclick="setGridCols(3)">3</button>
           <button type="button" data-cols="4" onclick="setGridCols(4)">4</button>
@@ -1418,7 +1440,7 @@
 
     <div class="panel">
       <div class="panel-title">
-        <span>Estado de Imágenes (v3.2)</span>
+        <span>Estado de Imágenes (v3.3)</span>
         <span class="badge-info" id="imgDiagBadge">Revisando...</span>
       </div>
       <p class="hint-text" style="margin-top:0;margin-bottom:10px;">
@@ -2096,6 +2118,7 @@
           historyReady = true;
           updateSalesRank();
           renderCatalog();
+          renderMonthCard();
           if (isOpen('historyModal')) renderHistory();
         });
         // Pide al navegador no borrar estos datos por falta de espacio
@@ -2444,10 +2467,18 @@
         ];
       }
 
-      window.exportMonthExcel = function () {
-        var month = historyMonth || listMonths()[0];
+      window.currentMonth = function () { return dayKey(nowISO()).slice(0, 7); };
+
+      function renderMonthCard() {
+        var month = window.currentMonth();
+        document.getElementById('cierreMonthName').textContent = 'Ventas de ' + monthLabel(month).toLowerCase();
+        document.getElementById('cierreMonthTotal').textContent = money(computeMetrics(getMonthSales(month)).total);
+      }
+
+      window.exportMonthExcel = function (which) {
+        var month = which || historyMonth || listMonths()[0];
         if (!getMonthSales(month).length && !getMonthShifts(month).length) {
-          showToast('No hay ventas en ' + monthLabel(month), true);
+          showToast('Aún no hay ventas en ' + monthLabel(month) + (which ? '. Elige otro mes en el historial' : ''), true);
           return;
         }
         try {
@@ -2737,7 +2768,7 @@
         bar.innerHTML = ['Todos'].concat(state.categories).map(function (cat, i) {
           var cls = 'cat-pill' + (cat === currentCategory ? ' active' : '');
           return '<button type="button" class="' + cls + '" onclick="selectCategory(' + i + ')">' + escapeHtml(cat) + '</button>';
-        }).join('') + '<button type="button" class="cat-pill" onclick="addCategoryFromUI()" aria-label="Agregar categoría">+ Categoría</button>';
+        }).join('');
       }
 
       function renderCatalog() {
@@ -2757,7 +2788,7 @@
 
         var cols = validCols(state.gridCols);
         grid.className = 'product-grid cols-' + cols;
-        document.querySelectorAll('#colsSeg button').forEach(function (b) {
+        document.querySelectorAll('.cols-seg button').forEach(function (b) {
           b.classList.toggle('active', Number(b.getAttribute('data-cols')) === cols);
         });
 
@@ -2954,6 +2985,7 @@
         document.getElementById('kpiUnitsLabel').textContent = m.units + ' u. vendidas';
         document.getElementById('salesCountLabel').textContent = document.getElementById('salesCountVal').textContent = state.sales.length + (state.sales.length === 1 ? ' venta' : ' ventas');
 
+        renderMonthCard();
         if (isOpen('historyModal')) renderHistory();
 
         var topEl = document.getElementById('topSellersList');
